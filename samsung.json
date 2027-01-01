@@ -1,7 +1,7 @@
 {
- "version": 115,
- "name": "4.38.0",
- "notes": "Search finds TV programmes too.",
- "file": "app-115.js",
- "signature": "bsDs+xEdAmmh+y5hgExrpFKyxi0w1Esln8shElvM2sDsSgwT48G2MntJCpoNqP5UFlFyTATUT4Oq5sqBAlz+AA=="
+ "version": 116,
+ "name": "4.39.0",
+ "notes": "New look Sports page.",
+ "file": "app-116.js",
+ "signature": "Fy1ClLW+xN6TWCEtzogIeU8pnv8mgo9Ucfr0nD1GAxbzRtrYWcAb9r2O0foAOHcN0SkE5Sn17Nt0uowrQ9OVDw=="
 }
