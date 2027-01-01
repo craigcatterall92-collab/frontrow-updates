@@ -1,7 +1,7 @@
 {
- "version": 108,
- "name": "4.31.0",
- "notes": "Rewind live TV on channels with catch-up.",
- "file": "app-108.js",
- "signature": "A+K2Nd2+xWUYyzVMEOA/UTK7hTj3jYpvY88P6FMLRtLWxxNcn1de1AYm6kXbLz74e2dSqzTbiYzqwANJS1hFBg=="
+ "version": 109,
+ "name": "4.32.0",
+ "notes": "Rewind mark in the TV guide.",
+ "file": "app-109.js",
+ "signature": "BYZ5bSP7vxd4YqvliHkXbhahKuP/FjyR6Pe1uqru8ARzER4sVsgRn2X5rBTsmQl1enDgs+3C6IH2ZO9oi79nCQ=="
 }
