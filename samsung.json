@@ -1,7 +1,7 @@
 {
- "version": 117,
- "name": "4.40.0",
- "notes": "New sports tiles.",
- "file": "app-117.js",
- "signature": "jnCsfNGq4wYmJt8YJBlL2NHm0DWbp1biTImJzCynlLoVELKgA83dkHMlXmCjcfVDI4dfX7MTgr+/12g8iHFqCw=="
+ "version": 118,
+ "name": "4.40.1",
+ "notes": "Darts and UFC pictures now fill the tile.",
+ "file": "app-118.js",
+ "signature": "EK91RJUeu/+c3J6kddBEOGsCquENfe9JeEOIsY8/uhRE0HD155Hoi5N4FAcntMG6h8JYEgEMByh5Npz0qc7FDw=="
 }

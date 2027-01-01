@@ -799,6 +799,7 @@ if(!document.getElementById("sc-style")){let s=h("style",`
 #app .sc-ch { position: absolute; z-index: 2; left: 14px; bottom: 14px; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(0,0,0,.75); font-size: 17px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 5px 12px; border-radius: 4px; }
 #app .sc-prog { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.35); }
 #app .sc-prog s { display: block; height: 100%; max-width: 100%; background: #7FE3FF; }
+#app .scorespage .sc-card .sc-art.ev { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; }
 #app .scorespage .sc-card .sc-art.ev.clean > div { display: none; }
 #app .scorespage .sc-card .sc-art.ev.clean .ev-p { height: 100%; }
 #app .sc-chip.onair { background: #E5173F; }
