@@ -504,6 +504,24 @@ async function lookArt(m){let d=new Date(m.at).toISOString().slice(0,10);
 async function matchArt(m,done){let key=artKey(m),have=artSeen()[key];if(asked.has(key)||have&&(have.url||Date.now()-have.at<36e5))return;
  asked.add(key);try{let url=await lookArt(m),all=Object.entries({...artSeen(),[key]:{at:Date.now(),url}}).slice(-80);f.set("scores.match",Object.fromEntries(all));url&&done()}catch{}finally{asked.delete(key)}}
 const DARTS_PHOTO="https://commons.wikimedia.org/wiki/Special:FilePath/Darts_in_a_dartboard.jpg?width=960";
+const FLAGS={"australian":["#012169","#E4002B"],"chinese":["#DE2910","#FFDE00"],"japanese":["#BC002D","#6b0019"],"bahrain":["#CE1126","#7a0a17"],"saudi arabian":["#006C35","#03391d"],"miami":["#00B5C8","#F2508B"],"canadian":["#D80621","#7a0313"],"monaco":["#CE1126","#5e0812"],"spanish":["#AA151B","#F1BF00"],"barcelona":["#AA151B","#F1BF00"],"austrian":["#C8102E","#6d0819"],"british":["#012169","#C8102E"],"belgian":["#2D2926","#C8102E"],"hungarian":["#CE2939","#436F4D"],"dutch":["#FF6200","#21468B"],"italian":["#008C45","#CD212A"],"azerbaijan":["#0092BC","#00AF66"],"singapore":["#EF3340","#7d121b"],"united states":["#3C3B6E","#B22234"],"mexico city":["#006847","#CE1126"],"sao paulo":["#009C3B","#C79A00"],"las vegas":["#6A1B9A","#E0A100"],"qatar":["#8A1538","#4a0b1e"],"abu dhabi":["#00732F","#C8102E"],"portuguese":["#006600","#DA291C"],"emilia romagna":["#008C45","#CD212A"]};
+function card9(m){let t=String(m.title||"").replace(/^\s*live\b\s*[:\-\u2013]?\s*/i,"").trim();
+ if(m.comp==="Formula 1"){let g=/^(.*?)\s*Grand Prix/i.exec(t),low=g?g[1].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase():"",key=Object.keys(FLAGS).find(k=>low.endsWith(k)),place=key||(g?g[1].trim().split(/\s+/).pop():t);
+  return{top:"FORMULA 1",big:[place.toUpperCase()],sub:g?"GRAND PRIX":"",colours:FLAGS[key]||["#E10600","#3d0200"]}}
+ let colon=t.indexOf(":"),head=colon>0?t.slice(0,colon).trim():"",rest=colon>0?t.slice(colon+1).trim():t,sides=rest.split(/\s+(?:v|vs|vs\.|v\.)\s+/i);
+ let last=x=>{let w=x.replace(/[([].*$/,"").replace(/\s+\d+$/,"").trim().split(/\s+/);if(w.length>1&&/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[w.length-1]))w.pop();return(w.pop()||"").toUpperCase()};
+ let colours=m.comp==="UFC"?["#C8102E","#14060a"]:["#B8860B","#1a1206"];
+ if(sides.length===2)return{top:(head||m.comp).toUpperCase(),big:[last(sides[0]),last(sides[1])],sub:"",colours};
+ return{top:(head?head:m.comp).toUpperCase(),big:[(rest.replace(new RegExp("^"+m.comp+"\\s*","i"),"")||rest).toUpperCase()],sub:"",colours}}
+function eventTile(m){let c=card9(m),fight=c.big.length===2,long=Math.max(...c.big.map(x=>x.length));
+ let el=h("div.sc-art.ev"+(long>11?".long":""),[h("div.ev-top",c.top),fight?h("div.ev-vs",[h("b",c.big[0]),h("i","v"),h("b",c.big[1])]):h("div.ev-name",c.big[0]),c.sub?h("div.ev-sub",c.sub):null].filter(Boolean),{style:{background:"linear-gradient(120deg,"+c.colours[0]+" 0%,"+c.colours[1]+" 100%)"}});
+ if(m.pic){let im=new Image;im.onload=()=>{el.style.background='linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.8)),url("'+m.pic.replace(/"/g,"%22")+'") center/cover'};im.src=m.pic}
+ return el}
+async function eventArtwork(data,get,done){let got=!1;
+ for(let[comp,id,re]of[["Formula 1",4370,/formula/i],["UFC",4443,/ufc/i]]){let want=data.filter(m=>m.comp===comp&&!m.pic);if(!want.length)continue;
+  try{let years=[...new Set(want.map(m=>new Date(m.at).getUTCFullYear()))],list=(await Promise.all(years.map(y=>get("https://www.thesportsdb.com/api/v1/json/123/eventsseason.php?id="+id+"&s="+y)))).flat().filter(e=>re.test(e.strLeague||"")&&!/practice|qualifying|sprint/i.test(e.strEvent||""));
+   for(let m of want){let e=list.find(x=>Math.abs(Date.parse(x.dateEvent+"T12:00:00Z")-m.at)<1296e5&&(x.strThumb||x.strPoster));if(e){m.pic=e.strThumb||e.strPoster;got=!0}}}catch{}}
+ got&&done()}
 class Scores extends Lt{
  constructor(a){super(a,"scorespage");this.tab=0;this.zone="tabs";this.at=0;this.g=0;this.col=0;this.data=[];this.loaded=0;
   this.tabs=["Live and results","Coming up","Choose competitions"].map(t=>h("div.sc-tab",t));
@@ -517,8 +535,8 @@ class Scores extends Lt{
     try{if(sport==="UFC"){let months=[...new Set(Array.from({length:128},(_,i)=>day(now+(i-7)*864e5).slice(0,6)))];
        more=(await Promise.all(months.map(x=>get("https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard?limit=100&dates="+x)))).flat().map(e=>({at:Date.parse(e.date),title:e.name||"",state:((e.status||{}).type||{}).state||""}))}
       else{let years=[...new Set([now,now+120*864e5].map(t=>new Date(t).getUTCFullYear()))];
-       more=(await Promise.all(years.map(y=>get("https://www.thesportsdb.com/api/v1/json/123/eventsseason.php?id=4445&s="+y)))).flat().filter(e=>/boxing/i.test(e.strLeague||"")).map(e=>({at:Date.parse(e.strTimestamp?e.strTimestamp.replace(/([^Z])$/,"$1Z").replace(/\+00:00Z$/,"Z"):e.dateEvent+"T20:00:00Z"),title:e.strEvent||"",state:""}))}}catch(e){why=e.message}
-    return seen.concat(more.filter(x=>x.title&&x.at>now-7*864e5&&x.at<now+120*864e5&&!seen.some(g=>Math.abs(g.at-x.at)<432e5)).map(x=>({comp:sport,at:x.at,state:x.state||(x.at<now-4*36e5?"post":"pre"),detail:"",teams:[],sides:[],title:x.title,score:"",about:""})))}
+       more=(await Promise.all(years.map(y=>get("https://www.thesportsdb.com/api/v1/json/123/eventsseason.php?id=4445&s="+y)))).flat().filter(e=>/boxing/i.test(e.strLeague||"")).map(e=>({at:Date.parse(e.strTimestamp?e.strTimestamp.replace(/([^Z])$/,"$1Z").replace(/\+00:00Z$/,"Z"):e.dateEvent+"T20:00:00Z"),title:e.strEvent||"",pic:e.strThumb||e.strPoster||"",state:""}))}}catch(e){why=e.message}
+    return seen.concat(more.filter(x=>x.title&&x.at>now-7*864e5&&x.at<now+120*864e5&&!seen.some(g=>Math.abs(g.at-x.at)<432e5)).map(x=>({comp:sport,at:x.at,state:x.state||(x.at<now-4*36e5?"post":"pre"),detail:"",teams:[],sides:[],title:x.title,pic:x.pic||"",score:"",about:""})))}
    let main="https://site.api.espn.com/apis/site/v2/sports/"+path+"/scoreboard";
    let months=[...new Set(Array.from({length:name==="Formula 1"?128:68},(_,i)=>day(now+(i-7)*864e5).slice(0,6)))];
    for(let host of[main,main.replace("site.api","site.web.api")]){try{let parts=await Promise.all(months.map(x=>get(host+"?limit=1000&dates="+x)));
@@ -526,6 +544,7 @@ class Scores extends Lt{
    try{return(await get(main)).map(e=>read(name,e))}catch(e){failed.push(name);return[]}}));
   this.why=why;
   this.data=got.flat();this.failed=failed;this.loaded=Date.now();this.busy=!1;this.draw();
+  eventArtwork(this.data,get,()=>this.draw());
   if(this.again){this.again=!1;this.load()}}
  shown(){V.guide();if(Date.now()-this.loaded>6e4)this.load();else this.draw()}
  refresh(){if(this.loaded&&Date.now()-this.loaded>6e4&&this.data.some(m=>m.state==="in"||(m.state==="pre"&&m.at<Date.now())))this.load()}
@@ -548,7 +567,7 @@ class Scores extends Lt{
  paint(m){let [x,y]=m.sides||[];
   if(m.teams.length===2)return"linear-gradient(115deg,"+((x&&x.colour)||"#2A4488")+" 0%,"+((x&&x.colour)||"#2A4488")+" 22%,#101B3A 50%,"+((y&&y.colour)||"#2A4488")+" 78%,"+((y&&y.colour)||"#2A4488")+" 100%)";
   return m.comp==="Boxing"?"linear-gradient(115deg,#B0101C,#101B3A 55%,#14358F)":m.comp==="Darts"?"linear-gradient(115deg,#8A1A26,#101B3A 55%,#0F6A44)":"linear-gradient(115deg,#A01824,#101B3A 70%)"}
- art(m){if(m.teams.length===2){let [x,y]=m.sides||[];return[this.badge(m.teams[0],x),h("div.sc-score",m.score||"v"),this.badge(m.teams[1],y)]}
+ art(m){if(m.comp==="Formula 1"||m.comp==="UFC"||m.comp==="Boxing")return[eventTile(m)];if(m.teams.length===2){let [x,y]=m.sides||[];return[this.badge(m.teams[0],x),h("div.sc-score",m.score||"v"),this.badge(m.teams[1],y)]}
   let art=h("div.sc-art"+(m.comp==="Darts"?".board":m.comp==="Boxing"?".board.gloves":".flag"));if(m.comp==="Darts"){let list=[m.pic,DARTS_PHOTO].filter(Boolean),load=i=>{if(!list[i])return;let im=new Image;im.onload=()=>{art.classList.add("photo");art.style.backgroundImage='url("'+list[i].replace(/"/g,"%22")+'")'};im.onerror=()=>load(i+1);im.src=list[i]};load(0)}
   if(m.comp==="Darts"){art.className="sc-art chan photo";art.style.backgroundImage='url("'+DARTS_PHOTO+'")'}
   if(m.comp==="UFC"){art.className="sc-art chan";art.append(h("div.logo",[h("span","UFC")]));if(m.pic){let im=new Image;im.onload=()=>{art.classList.add("photo");art.style.backgroundImage='url("'+m.pic.replace(/"/g,"%22")+'")'};im.src=m.pic}}
@@ -663,6 +682,14 @@ if(!document.getElementById("sc-style")){let s=h("style",`
 #app .sc-art.chan .logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 #app .sc-art.chan.photo { background-size: cover; background-position: center 30%; } #app .sc-art.chan.photo .logo { display: none; }
 #app .sc-big .sc-art.chan { width: 420px; height: 240px; transform: none; margin: 0; } #app .sc-big .sc-art.chan .logo { width: 380px; height: 180px; font-size: 40px; }
+#app .sc-art.ev { width: 100%; height: 100%; border-radius: 0; box-sizing: border-box; padding: 10px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; overflow: hidden; text-shadow: 0 2px 8px rgba(0,0,0,.75); }
+#app .ev-top { font-size: 17px; font-weight: 800; letter-spacing: 3px; color: #FFD27A; white-space: nowrap; overflow: hidden; max-width: 100%; }
+#app .ev-vs { width: 100%; line-height: 1.02; } #app .ev-vs b { display: block; font-size: 34px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #app .ev-vs i { display: block; font-style: normal; font-size: 18px; font-weight: 800; color: #FFD27A; }
+#app .ev-name { max-width: 100%; font-size: 36px; font-weight: 800; line-height: 1.05; max-height: 76px; overflow: hidden; margin-top: 4px; }
+#app .ev-sub { font-size: 19px; font-weight: 700; letter-spacing: 6px; }
+#app .sc-art.ev.long .ev-name, #app .sc-art.ev.long .ev-vs b { font-size: 27px; }
+#app .sc-big .sc-art.ev { width: 520px; height: 280px; transform: none; margin: 0; border-radius: 18px; }
+#app .sc-big .sc-art.ev .ev-vs b, #app .sc-big .sc-art.ev .ev-name { font-size: 58px; } #app .sc-big .sc-art.ev .ev-name { max-height: 128px; }
 #app .sc-bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background-size: cover; background-position: center 20%; pointer-events: none; }
 #app .sc-bg::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 #app .sc-bg.on::after { background: linear-gradient(90deg,rgba(5,9,40,.9) 20%,rgba(5,9,40,.35) 60%,rgba(5,9,40,.1)),linear-gradient(180deg,rgba(5,9,40,.55),rgba(5,9,40,.1) 30%,rgba(5,9,40,.7) 70%,rgba(5,9,40,.94)); }
