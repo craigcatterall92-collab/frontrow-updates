@@ -1,7 +1,7 @@
 {
- "version": 120,
- "name": "4.42.0",
- "notes": "New Sports layout with player pictures.",
- "file": "app-120.js",
- "signature": "1mRF2r5rphprf+xXz+awb3bQ3gYo70D3oKk3aepoec6c92x7Psbujsz+lNEUGZ2+phJtXhyRPQGnDOzgsjsSAg=="
+ "version": 121,
+ "name": "4.43.0",
+ "notes": "Proper pictures on the Sports tiles.",
+ "file": "app-121.js",
+ "signature": "wOqY0dWUxd3yBqmXy7p8ZFa4eq+1VIahEuBlcZ475+2TuBeDrfjhayTbR/VK+6SxsI2i+1vkvDKexr/WFKH0Dg=="
 }
