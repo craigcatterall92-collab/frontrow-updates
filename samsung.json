@@ -1,7 +1,7 @@
 {
- "version": 119,
- "name": "4.41.0",
- "notes": "Large artwork banner on Sports.",
- "file": "app-119.js",
- "signature": "lEc6lZOfe6FvchD5HCSxebX2uNfyKD14754pXJroAS1LlGpbfFfXw6ioEg6CzOZsz2i4jsboeGYu4bxGadOsBQ=="
+ "version": 120,
+ "name": "4.42.0",
+ "notes": "New Sports layout with player pictures.",
+ "file": "app-120.js",
+ "signature": "1mRF2r5rphprf+xXz+awb3bQ3gYo70D3oKk3aepoec6c92x7Psbujsz+lNEUGZ2+phJtXhyRPQGnDOzgsjsSAg=="
 }
