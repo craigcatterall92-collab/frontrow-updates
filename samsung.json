@@ -1,7 +1,7 @@
 {
- "version": 121,
- "name": "4.43.0",
- "notes": "Proper pictures on the Sports tiles.",
- "file": "app-121.js",
- "signature": "wOqY0dWUxd3yBqmXy7p8ZFa4eq+1VIahEuBlcZ475+2TuBeDrfjhayTbR/VK+6SxsI2i+1vkvDKexr/WFKH0Dg=="
+ "version": 122,
+ "name": "4.44.0",
+ "notes": "Cleaner Sports tiles in one style.",
+ "file": "app-122.js",
+ "signature": "G/fA19d78qdZeRy+MzUXmLKFcCg8EZIrpHi7YpYQh7bfh5mg7aKJyGIFCjJ5jZlBhYVgQ3ywQ6B9M7/EmBV+BQ=="
 }
