@@ -1,7 +1,7 @@
 {
- "version": 111,
- "name": "4.34.0",
- "notes": "Simpler rewind on catch-up channels only.",
- "file": "app-111.js",
- "signature": "ixPvdIISGyuE7N0+Tf93uxTSCzX8Tbl2BbWbYefhJb9Qe/V26zt6tToU97HH1J51SR3UI3DQRTAEHsuj527dBA=="
+ "version": 112,
+ "name": "4.35.0",
+ "notes": "Up goes back through the sports rows.",
+ "file": "app-112.js",
+ "signature": "bMRSoB1+DLPC30jE6i+hg5zpU/y+ejCgEUreojzbt3JmzZMW0Ob16ghFXaYFwMicpMOmrkuoneW4qxDztH5TBg=="
 }

@@ -616,7 +616,7 @@ class Scores extends Lt{
    else if(k==="down"&&this.shownRows.length)this.zone="rows";
    else if(k==="ok"&&this.col===2)return this.choose();
    else if(k==="up")return this.app.toMenu()}
-  else{if(k==="up"){this.zone="tabs";this.col=this.tab}
+  else{if(k==="up"){if(this.g>0){this.g--;this.at=0}else{this.zone="tabs";this.col=this.tab}}
    else if(k==="down"){if(this.groups.length>1){this.g=(this.g+1)%this.groups.length;this.at=0}}
    else if(k==="left"){if(this.at)this.at--}
    else if(k==="right")this.at=Math.min(this.shownRows.length-1,this.at+1);
