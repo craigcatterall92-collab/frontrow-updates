@@ -449,7 +449,7 @@ if(!f.get("scores.darts",0)){f.set("scores.comps",[...new Set([...picked(),"guid
 if(!f.get("scores.ufc",0)){f.set("scores.comps",[...new Set([...picked(),"guide/ufc"])]);f.set("scores.ufc",1)}
 function darts(sport="Darts"){let box=sport==="Boxing",word=sport==="UFC"?/\bufc\b/i:box?/\bboxing\b(?!\s+day)|\bfight night\b|\btitle fight\b/i:/\bdarts\b/i,not=box?/\bufc\b|\bmma\b|kick.?boxing/i:/(?!)/;let now=Date.now(),found=new Map;
  for(let c of p.all())for(let e of p.listings.map.get(c.epgId)||[]){
-  if(e[1]<=now||e[0]>now+14*864e5||!word.test(e[2])||not.test(e[2])||!(/\blive\b/i.test(e[2])||/^\s*live\b|\blive coverage\b/i.test(e[3]||""))||/highlights|replay|classic|rewind|preview|best of|greatest/i.test(e[2]))continue;
+  if(e[1]<=now||e[0]>now+60*864e5||!word.test(e[2])||not.test(e[2])||!(/\blive\b/i.test(e[2])||/^\s*live\b|\blive coverage\b/i.test(e[3]||""))||/highlights|replay|classic|rewind|preview|best of|greatest/i.test(e[2]))continue;
   let key=e[0]+"|"+e[2].toLowerCase(),m=found.get(key);
   if(!m){m={comp:sport,about:e[3]||"",at:e[0],state:e[0]<=now?"in":"pre",detail:"",teams:[],sides:[],title:e[2],score:"",channels:[]};found.set(key,m)}
   if(!m.channels.some(x=>x.name===c.name))m.channels.push(c);
@@ -513,9 +513,9 @@ class Scores extends Lt{
    try{let r=await fetch(url,{signal:stop.signal,credentials:"omit",cache:"no-store"});if(!r.ok)throw new Error("error "+r.status);return(await r.json()).events||[]}finally{clearTimeout(timer)}};
   let got=await Promise.all(on.map(async([name,path])=>{if(path==="guide/darts")return darts();if(path==="guide/boxing")return darts("Boxing");if(path==="guide/ufc")return darts("UFC");
    let main="https://site.api.espn.com/apis/site/v2/sports/"+path+"/scoreboard";
-   let months=[...new Set(Array.from({length:22},(_,i)=>day(now+(i-7)*864e5).slice(0,6)))];
+   let months=[...new Set(Array.from({length:68},(_,i)=>day(now+(i-7)*864e5).slice(0,6)))];
    for(let host of[main,main.replace("site.api","site.web.api")]){try{let parts=await Promise.all(months.map(x=>get(host+"?limit=1000&dates="+x)));
-     return parts.flat().map(e=>read(name,e)).filter(m=>m.at>now-7*864e5&&m.at<now+15*864e5)}catch(e){why=e.name==="AbortError"?"timed out":e.message}}
+     return parts.flat().map(e=>read(name,e)).filter(m=>m.at>now-7*864e5&&m.at<now+60*864e5)}catch(e){why=e.name==="AbortError"?"timed out":e.message}}
    try{return(await get(main)).map(e=>read(name,e))}catch(e){failed.push(name);return[]}}));
   this.why=why;
   this.data=got.flat();this.failed=failed;this.loaded=Date.now();this.busy=!1;this.draw();
