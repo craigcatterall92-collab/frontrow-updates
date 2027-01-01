@@ -447,6 +447,7 @@ const followed=()=>f.get("scores.teams",[]);
 if(!f.get("scores.boxing",0)){f.set("scores.comps",[...new Set([...picked(),"guide/boxing"])]);f.set("scores.boxing",1)}
 if(!f.get("scores.darts",0)){f.set("scores.comps",[...new Set([...picked(),"guide/darts"])]);f.set("scores.darts",1)}
 if(!f.get("scores.ufc",0)){f.set("scores.comps",[...new Set([...picked(),"guide/ufc"])]);f.set("scores.ufc",1)}
+if(!f.get("scores.f1",0)){f.set("scores.comps",[...new Set([...picked(),"racing/f1","guide/ufc","guide/boxing"])]);f.set("scores.f1",1)}
 function darts(sport="Darts"){let box=sport==="Boxing",word=sport==="UFC"?/\bufc\b/i:box?/\bboxing\b(?!\s+day)|\bfight night\b|\btitle fight\b/i:/\bdarts\b/i,not=box?/\bufc\b|\bmma\b|kick.?boxing/i:/(?!)/;let now=Date.now(),found=new Map;
  for(let c of p.all())for(let e of p.listings.map.get(c.epgId)||[]){
   if(e[1]<=now||e[0]>now+60*864e5||!word.test(e[2])||not.test(e[2])||!(/\blive\b/i.test(e[2])||/^\s*live\b|\blive coverage\b/i.test(e[3]||""))||/highlights|replay|classic|rewind|preview|best of|greatest/i.test(e[2]))continue;
@@ -473,10 +474,11 @@ function names(team){let full=plain(team).trim().replace(/^(afc|fc) | (afc|fc)$/
  if(short!==full&&short.length>3&&!["manchester","sheffield","bristol"].includes(short))out.push(short);return out.map(n=>" "+n+" ")}
 function find(m){if(m.channels)return m.channels.slice(0,6);let test;
  if(m.teams.length===2){let [a,b]=m.teams.map(names);test=t=>a.some(x=>t.includes(x))&&b.some(x=>t.includes(x))}
+ else if(m.comp==="UFC"||m.comp==="Boxing"){let w=" "+m.comp.toLowerCase()+" ";test=t=>t.includes(w)}
  else{let g=/(\S+)\s+Grand Prix/i.exec(m.title);if(!g)return[];let w=plain(g[1]);test=t=>t.includes(w)&&t.includes(" grand prix ")}
  let out=[],seen=new Set;
  for(let c of p.all()){let show=(p.listings.map.get(c.epgId)||[]).find(e=>e[0]<=m.at+6e5&&e[1]>=m.at+27e5&&!/highlights|replay|classic|rewind|preview/i.test(e[2])&&test(plain(e[2]+" "+e[3])));
-  let named=!show&&test(plain(c.name));
+  let named=!show&&m.comp!=="UFC"&&m.comp!=="Boxing"&&test(plain(c.name));
   if((show||named)&&!seen.has(c.name)){seen.add(c.name);out.push(c)}}
  return out.slice(0,6)}
 const artKey=m=>m.comp+"|"+m.title+"|"+day(m.at),artSeen=()=>f.get("scores.match",{}),asked=new Set;
@@ -511,11 +513,16 @@ class Scores extends Lt{
   let now=Date.now(),on=ALL.filter(c=>picked().includes(c[1])),failed=[];
   let why="",get=async url=>{let stop=new AbortController,timer=setTimeout(()=>stop.abort(),15e3);
    try{let r=await fetch(url,{signal:stop.signal,credentials:"omit",cache:"no-store"});if(!r.ok)throw new Error("error "+r.status);return(await r.json()).events||[]}finally{clearTimeout(timer)}};
-  let got=await Promise.all(on.map(async([name,path])=>{if(path==="guide/darts")return darts();if(path==="guide/boxing")return darts("Boxing");if(path==="guide/ufc")return darts("UFC");
+  let got=await Promise.all(on.map(async([name,path])=>{if(path==="guide/darts")return darts();if(path==="guide/boxing"||path==="guide/ufc"){let sport=name,seen=darts(sport),more=[];
+    try{if(sport==="UFC"){let months=[...new Set(Array.from({length:128},(_,i)=>day(now+(i-7)*864e5).slice(0,6)))];
+       more=(await Promise.all(months.map(x=>get("https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard?limit=100&dates="+x)))).flat().map(e=>({at:Date.parse(e.date),title:e.name||"",state:((e.status||{}).type||{}).state||""}))}
+      else{let years=[...new Set([now,now+120*864e5].map(t=>new Date(t).getUTCFullYear()))];
+       more=(await Promise.all(years.map(y=>get("https://www.thesportsdb.com/api/v1/json/123/eventsseason.php?id=4445&s="+y)))).flat().filter(e=>/boxing/i.test(e.strLeague||"")).map(e=>({at:Date.parse(e.strTimestamp?e.strTimestamp.replace(/([^Z])$/,"$1Z").replace(/\+00:00Z$/,"Z"):e.dateEvent+"T20:00:00Z"),title:e.strEvent||"",state:""}))}}catch(e){why=e.message}
+    return seen.concat(more.filter(x=>x.title&&x.at>now-7*864e5&&x.at<now+120*864e5&&!seen.some(g=>Math.abs(g.at-x.at)<432e5)).map(x=>({comp:sport,at:x.at,state:x.state||(x.at<now-4*36e5?"post":"pre"),detail:"",teams:[],sides:[],title:x.title,score:"",about:""})))}
    let main="https://site.api.espn.com/apis/site/v2/sports/"+path+"/scoreboard";
-   let months=[...new Set(Array.from({length:68},(_,i)=>day(now+(i-7)*864e5).slice(0,6)))];
+   let months=[...new Set(Array.from({length:name==="Formula 1"?128:68},(_,i)=>day(now+(i-7)*864e5).slice(0,6)))];
    for(let host of[main,main.replace("site.api","site.web.api")]){try{let parts=await Promise.all(months.map(x=>get(host+"?limit=1000&dates="+x)));
-     return parts.flat().map(e=>read(name,e)).filter(m=>m.at>now-7*864e5&&m.at<now+60*864e5)}catch(e){why=e.name==="AbortError"?"timed out":e.message}}
+     return parts.flat().map(e=>read(name,e)).filter(m=>m.at>now-7*864e5&&m.at<now+(name==="Formula 1"?120:60)*864e5)}catch(e){why=e.name==="AbortError"?"timed out":e.message}}
    try{return(await get(main)).map(e=>read(name,e))}catch(e){failed.push(name);return[]}}));
   this.why=why;
   this.data=got.flat();this.failed=failed;this.loaded=Date.now();this.busy=!1;this.draw();
