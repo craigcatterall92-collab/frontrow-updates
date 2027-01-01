@@ -1,7 +1,7 @@
 {
- "version": 107,
- "name": "4.30.0",
- "notes": "New darts tiles.",
- "file": "app-107.js",
- "signature": "9UKSvpOeA+JENJ/cvSaGacQ/pi/lbuJoaJ1ZJYVm+O9h0Ejp1hWrnRLKjt/gfS2MAunR+UXmvEUjuc1n6VygBQ=="
+ "version": 108,
+ "name": "4.31.0",
+ "notes": "Rewind live TV on channels with catch-up.",
+ "file": "app-108.js",
+ "signature": "A+K2Nd2+xWUYyzVMEOA/UTK7hTj3jYpvY88P6FMLRtLWxxNcn1de1AYm6kXbLz74e2dSqzTbiYzqwANJS1hFBg=="
 }
