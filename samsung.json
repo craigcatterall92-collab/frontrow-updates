@@ -1,7 +1,7 @@
 {
- "version": 110,
- "name": "4.33.0",
- "notes": "Tries rewind on every channel.",
- "file": "app-110.js",
- "signature": "ap8mHMPYRWc7tFkusnlEVPYgXhTlnIHrhmQ+YkjncfXMrp34h7/NdbRJg6UiKsiKSlV3XV/yTdwFyq8JTYNkBw=="
+ "version": 111,
+ "name": "4.34.0",
+ "notes": "Simpler rewind on catch-up channels only.",
+ "file": "app-111.js",
+ "signature": "ixPvdIISGyuE7N0+Tf93uxTSCzX8Tbl2BbWbYefhJb9Qe/V26zt6tToU97HH1J51SR3UI3DQRTAEHsuj527dBA=="
 }
