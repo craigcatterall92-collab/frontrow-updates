@@ -508,14 +508,21 @@ const FLAGS={"australian":["#012169","#E4002B"],"chinese":["#DE2910","#FFDE00"],
 function card9(m){let t=String(m.title||"").replace(/^\s*live\b\s*[:\-\u2013]?\s*/i,"").trim();
  if(m.comp==="Formula 1"){let g=/^(.*?)\s*Grand Prix/i.exec(t),low=g?g[1].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase():"",key=Object.keys(FLAGS).find(k=>low.endsWith(k)),place=key||(g?g[1].trim().split(/\s+/).pop():t);
   return{top:"FORMULA 1",big:[place.toUpperCase()],sub:g?"GRAND PRIX":"",colours:FLAGS[key]||["#E10600","#3d0200"]}}
+ if(m.comp==="Darts"){let stage=(/\b(final|semi[- ]?finals?|quarter[- ]?finals?|night \w+|day \w+|round \w+)\b/i.exec(t)||[""])[0].toUpperCase(),pair=/([A-Z][\w'-]+)\s+(?:v|vs\.?)\s+(?:[A-Z][\w'.-]+\s+)*?([A-Z][\w'-]+)\s*$/.exec(t),colours=["#0F6A44","#7a0f1c"];
+  if(pair)return{top:stage||"DARTS",big:[pair[1].toUpperCase(),pair[2].toUpperCase()],sub:"",colours};
+  if(/world\b.*darts\b.*champ|world darts/i.test(t))return{top:"WORLD DARTS",big:["CHAMPIONSHIP"],sub:stage,colours};
+  let name=t.replace(/[:\-\u2013]?\s*\b(live|final|semi[- ]?finals?|quarter[- ]?finals?|night \w+|day \w+|round \w+)\b/ig,"").replace(/\bdarts\b/i,"").replace(/[:\-\u2013\s]+$/,"").trim();
+  return{top:"DARTS",big:[(name||"LIVE").toUpperCase()],sub:stage,colours}}
  let colon=t.indexOf(":"),head=colon>0?t.slice(0,colon).trim():"",rest=colon>0?t.slice(colon+1).trim():t,sides=rest.split(/\s+(?:v|vs|vs\.|v\.)\s+/i);
  let last=x=>{let w=x.replace(/[([].*$/,"").replace(/\s+\d+$/,"").trim().split(/\s+/);if(w.length>1&&/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[w.length-1]))w.pop();return(w.pop()||"").toUpperCase()};
  let colours=m.comp==="UFC"?["#C8102E","#14060a"]:["#B8860B","#1a1206"];
  if(sides.length===2)return{top:(head||m.comp).toUpperCase(),big:[last(sides[0]),last(sides[1])],sub:"",colours};
  return{top:(head?head:m.comp).toUpperCase(),big:[(rest.replace(new RegExp("^"+m.comp+"\\s*","i"),"")||rest).toUpperCase()],sub:"",colours}}
+const seenPics=new Set;
 function eventTile(m){let c=card9(m),fight=c.big.length===2,long=Math.max(...c.big.map(x=>x.length));
  let el=h("div.sc-art.ev"+(long>11?".long":""),[h("div.ev-top",c.top),fight?h("div.ev-vs",[h("b",c.big[0]),h("i","v"),h("b",c.big[1])]):h("div.ev-name",c.big[0]),c.sub?h("div.ev-sub",c.sub):null].filter(Boolean),{style:{background:"linear-gradient(120deg,"+c.colours[0]+" 0%,"+c.colours[1]+" 100%)"}});
- if(m.pic){let im=new Image;im.onload=()=>{el.style.background='linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.8)),url("'+m.pic.replace(/"/g,"%22")+'") center/cover'};im.src=m.pic}
+ let pic=m.comp==="Darts"?DARTS_PHOTO:m.pic;
+ if(pic){let put=()=>{el.style.background='linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.75)),url("'+pic.replace(/"/g,"%22")+'") center/cover'};if(seenPics.has(pic))put();else{let im=new Image;im.onload=()=>{seenPics.add(pic);put()};im.src=pic}}
  return el}
 async function eventArtwork(data,get,done){let got=!1;
  for(let[comp,id,re]of[["Formula 1",4370,/formula/i],["UFC",4443,/ufc/i]]){let want=data.filter(m=>m.comp===comp&&!m.pic);if(!want.length)continue;
@@ -567,10 +574,9 @@ class Scores extends Lt{
  paint(m){let [x,y]=m.sides||[];
   if(m.teams.length===2)return"linear-gradient(115deg,"+((x&&x.colour)||"#2A4488")+" 0%,"+((x&&x.colour)||"#2A4488")+" 22%,#101B3A 50%,"+((y&&y.colour)||"#2A4488")+" 78%,"+((y&&y.colour)||"#2A4488")+" 100%)";
   return m.comp==="Boxing"?"linear-gradient(115deg,#B0101C,#101B3A 55%,#14358F)":m.comp==="Darts"?"linear-gradient(115deg,#8A1A26,#101B3A 55%,#0F6A44)":"linear-gradient(115deg,#A01824,#101B3A 70%)"}
- art(m){if(m.comp==="Formula 1"||m.comp==="UFC"||m.comp==="Boxing")return[eventTile(m)];if(m.teams.length===2){let [x,y]=m.sides||[];return[this.badge(m.teams[0],x),h("div.sc-score",m.score||"v"),this.badge(m.teams[1],y)]}
+ art(m){if(m.comp==="Formula 1"||m.comp==="UFC"||m.comp==="Boxing"||m.comp==="Darts")return[eventTile(m)];if(m.teams.length===2){let [x,y]=m.sides||[];return[this.badge(m.teams[0],x),h("div.sc-score",m.score||"v"),this.badge(m.teams[1],y)]}
   let art=h("div.sc-art"+(m.comp==="Darts"?".board":m.comp==="Boxing"?".board.gloves":".flag"));if(m.comp==="Darts"){let list=[m.pic,DARTS_PHOTO].filter(Boolean),load=i=>{if(!list[i])return;let im=new Image;im.onload=()=>{art.classList.add("photo");art.style.backgroundImage='url("'+list[i].replace(/"/g,"%22")+'")'};im.onerror=()=>load(i+1);im.src=list[i]};load(0)}
-  if(m.comp==="Darts"){art.className="sc-art chan photo";art.style.backgroundImage='url("'+DARTS_PHOTO+'")'}
-  if(m.comp==="UFC"){art.className="sc-art chan";art.append(h("div.logo",[h("span","UFC")]));if(m.pic){let im=new Image;im.onload=()=>{art.classList.add("photo");art.style.backgroundImage='url("'+m.pic.replace(/"/g,"%22")+'")'};im.src=m.pic}}
+    if(m.comp==="UFC"){art.className="sc-art chan";art.append(h("div.logo",[h("span","UFC")]));if(m.pic){let im=new Image;im.onload=()=>{art.classList.add("photo");art.style.backgroundImage='url("'+m.pic.replace(/"/g,"%22")+'")'};im.src=m.pic}}
   return[art].concat(m.score?[h("div.sc-score",m.score)]:[])}
  status(m){return h(m.state==="in"?"span.sc-live":"span.sc-when",m.state==="in"?"LIVE "+m.detail:m.state==="post"?"FT \u00b7 "+when(m.at).replace(/,? \d\d:\d\d$/,""):when(m.at))}
  listing(m,found){if(m.entry)return m.entry;let first;for(let c of found){let e=(p.listings.map.get(c.epgId)||[]).find(x=>x[0]<=m.at+3e5&&x[1]>m.at+3e5);if(e&&e[4])return m.entry=e;if(e&&e[3])first=first||e}return first}
