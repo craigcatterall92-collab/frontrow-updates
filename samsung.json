@@ -1,7 +1,7 @@
 {
- "version": 102,
- "name": "4.25.0",
- "notes": "Removes channels 77 to 89.",
- "file": "app-102.js",
- "signature": "OfVKqC6jshaF99IUxgHDndhGk39p3qqKwActYWE1Ns1VWuuk0rguADSP9roivHMybL4LdUl0Sirmv8N1usiJBQ=="
+ "version": 103,
+ "name": "4.26.0",
+ "notes": "Adds UFC to Sports.",
+ "file": "app-103.js",
+ "signature": "sWULJELLPCjC89qSX1kNNcbZ25mB0Nb5/YrPDJ/FtHEpsREcXKYURt/p+CYyEr3g81k9jr0IE5lqei1RB8XsAA=="
 }
