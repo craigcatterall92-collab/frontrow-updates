@@ -1,7 +1,7 @@
 {
- "version": 113,
- "name": "4.36.0",
- "notes": "Player photos and event posters on darts and UFC tiles.",
- "file": "app-113.js",
- "signature": "mpwgWrQbdo9yiG2E1Rxf6Bu2PhXQuCzWVW5nvruF7e+D/8XHT4b2MTDgMob2SWjCpr5SkmrgN/EM9j+upZeQDA=="
+ "version": 114,
+ "name": "4.37.0",
+ "notes": "Voice search.",
+ "file": "app-114.js",
+ "signature": "C1Ls7KkF1rs3TcccbnHHQyrLkag2nZ/5GDVhcFpKpQLUXRsTgg/xy6fU7+zI3U8tXuSiFfl+ArMBBLEesb3tDQ=="
 }
