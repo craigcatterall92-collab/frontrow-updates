@@ -1,7 +1,7 @@
 {
- "version": 112,
- "name": "4.35.0",
- "notes": "Up goes back through the sports rows.",
- "file": "app-112.js",
- "signature": "bMRSoB1+DLPC30jE6i+hg5zpU/y+ejCgEUreojzbt3JmzZMW0Ob16ghFXaYFwMicpMOmrkuoneW4qxDztH5TBg=="
+ "version": 113,
+ "name": "4.36.0",
+ "notes": "Player photos and event posters on darts and UFC tiles.",
+ "file": "app-113.js",
+ "signature": "mpwgWrQbdo9yiG2E1Rxf6Bu2PhXQuCzWVW5nvruF7e+D/8XHT4b2MTDgMob2SWjCpr5SkmrgN/EM9j+upZeQDA=="
 }

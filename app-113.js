@@ -516,6 +516,7 @@ function card9(m){let t=String(m.title||"").replace(/^\s*live\b\s*[:\-\u2013]?\s
  if(m.comp==="Formula 1"){let g=/^(.*?)\s*Grand Prix/i.exec(t),low=g?g[1].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase():"",key=Object.keys(FLAGS).find(k=>low.endsWith(k)),place=key||(g?g[1].trim().split(/\s+/).pop():t);
   return{top:"FORMULA 1",big:[place.toUpperCase()],sub:g?"GRAND PRIX":"",colours:FLAGS[key]||["#E10600","#3d0200"]}}
  if(m.comp==="Darts"){let stage=(/\b(final|semi[- ]?finals?|quarter[- ]?finals?|night \w+|day \w+|round \w+)\b/i.exec(t)||[""])[0].toUpperCase(),pair=/([A-Z][\w'-]+)\s+(?:v|vs\.?)\s+(?:[A-Z][\w'.-]+\s+)*?([A-Z][\w'-]+)\s*$/.exec(t),colours=["#0F6A44","#7a0f1c"];
+  let two=fighters(m);if(two.length)return{top:stage||"DARTS",big:two.map(x=>x.split(/\s+/).pop().toUpperCase()),sub:"",colours};
   if(pair)return{top:stage||"DARTS",big:[pair[1].toUpperCase(),pair[2].toUpperCase()],sub:"",colours};
   if(/world\b.*darts\b.*champ|world darts/i.test(t))return{top:"WORLD DARTS",big:["CHAMPIONSHIP"],sub:stage,colours};
   let name=t.replace(/[:\-\u2013]?\s*\b(live|final|semi[- ]?finals?|quarter[- ]?finals?|night \w+|day \w+|round \w+)\b/ig,"").replace(/\bdarts\b/i,"").replace(/[:\-\u2013\s]+$/,"").trim();
@@ -526,9 +527,24 @@ function card9(m){let t=String(m.title||"").replace(/^\s*live\b\s*[:\-\u2013]?\s
  if(sides.length===2)return{top:(head||m.comp).toUpperCase(),big:[last(sides[0]),last(sides[1])],sub:"",colours};
  return{top:(head?head:m.comp).toUpperCase(),big:[(rest.replace(new RegExp("^"+m.comp+"\\s*","i"),"")||rest).toUpperCase()],sub:"",colours}}
 const seenPics=new Set;
+function fighters(m){let t=String(m.title||"").replace(/^\s*live\b\s*[:\-\u2013]?\s*/i,""),c=t.lastIndexOf(": "),r=(c>=0?t.slice(c+2):t).split(/\s+(?:v|vs|vs\.|v\.)\s+/i);
+ if(r.length!==2)return[];let tidy=x=>x.replace(/[([].*$/,"").replace(/\s+[-\u2013|].*$/,"").replace(/\s+\d+$/,"").trim();r=r.map(tidy);return r[0]&&r[1]?r:[]}
+async function tileArt(data,done){let memo=f.get("tileart",{}),got=!1,list=data.filter(m=>m.comp==="UFC"||m.comp==="Darts").sort((a,b)=>Math.abs(a.at-Date.now())-Math.abs(b.at-Date.now())).slice(0,12);
+ for(let m of list){let day=new Date(m.at).toISOString().slice(0,10),key=m.comp+"|"+m.title+"|"+day,hit=memo[key];
+  if(!hit||!(hit.pic||hit.a||hit.b)&&Date.now()-hit.at>36e5){hit={at:Date.now()};try{
+    let ufc=m.comp==="UFC",sport=ufc?"Fighting":"Darts",names2=fighters(m);
+    let ev=((await api("eventsday.php?d="+day+"&s="+sport)).events||[]).filter(e=>(ufc?/ufc/i:/darts|pdc/i).test(e.strLeague||""));
+    if(!ufc&&names2.length)ev=ev.filter(e=>names2.every(n=>String(e.strEvent||"").toLowerCase().includes(n.split(" ").pop().toLowerCase())));
+    let e=ev.find(eventArt);if(e)hit.pic=eventArt(e);
+    else for(let i=0;i<names2.length;i++){let r=((await api("searchplayers.php?p="+encodeURIComponent(names2[i].replace(/ /g,"_")))).player||[]).find(x=>(ufc?/fight|mma|martial/i:/darts/i).test(x.strSport||""));
+     let u=r&&web(r.strCutout||r.strRender||r.strThumb);if(u)hit[i?"b":"a"]=u}
+   }catch{continue}memo[key]=hit;let keys=Object.keys(memo);keys.length>80&&delete memo[keys[0]];f.set("tileart",memo)}
+  if(hit.pic||hit.a||hit.b){m.tile=hit;got=!0}}
+ got&&done()}
 function eventTile(m){let c=card9(m),fight=c.big.length===2,long=Math.max(...c.big.map(x=>x.length));
  let el=h("div.sc-art.ev"+(long>11?".long":""),[h("div.ev-top",c.top),fight?h("div.ev-vs",[h("b",c.big[0]),h("i","v"),h("b",c.big[1])]):h("div.ev-name",c.big[0]),c.sub?h("div.ev-sub",c.sub):null].filter(Boolean),{style:{background:"linear-gradient(120deg,"+c.colours[0]+" 0%,"+c.colours[1]+" 100%)"}});
- let pic=m.comp==="Darts"?DARTS_PHOTO:m.pic;
+ let art=m.tile||{},pic=art.pic||(m.comp==="Darts"?DARTS_PHOTO:m.pic);
+ if(!art.pic&&(art.a||art.b)){el.classList.add("faces");for(let[u,side]of[[art.a,"l"],[art.b,"r"]])if(u)el.prepend(h("img.ev-p."+side,null,{src:u,alt:""}))}
  if(pic){let put=()=>{el.style.background='linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.75)),url("'+pic.replace(/"/g,"%22")+'") center/cover'};if(seenPics.has(pic))put();else{let im=new Image;im.onload=()=>{seenPics.add(pic);put()};im.src=pic}}
  return el}
 async function eventArtwork(data,get,done){let got=!1;
@@ -558,7 +574,7 @@ class Scores extends Lt{
    try{return(await get(main)).map(e=>read(name,e))}catch(e){failed.push(name);return[]}}));
   this.why=why;
   this.data=got.flat();this.failed=failed;this.loaded=Date.now();this.busy=!1;this.draw();
-  eventArtwork(this.data,get,()=>this.draw());
+  eventArtwork(this.data,get,()=>this.draw());tileArt(this.data,()=>this.draw());
   if(this.again){this.again=!1;this.load()}}
  shown(){V.guide();if(Date.now()-this.loaded>6e4)this.load();else this.draw()}
  refresh(){if(this.loaded&&Date.now()-this.loaded>6e4&&this.data.some(m=>m.state==="in"||(m.state==="pre"&&m.at<Date.now())))this.load()}
@@ -703,6 +719,14 @@ if(!document.getElementById("sc-style")){let s=h("style",`
 #app .sc-art.ev.long .ev-name, #app .sc-art.ev.long .ev-vs b { font-size: 27px; }
 #app .sc-big .sc-art.ev { width: 520px; height: 280px; transform: none; margin: 0; border-radius: 18px; }
 #app .sc-big .sc-art.ev .ev-vs b, #app .sc-big .sc-art.ev .ev-name { font-size: 58px; } #app .sc-big .sc-art.ev .ev-name { max-height: 128px; }
+#app .sc-art.ev.faces { position: relative; justify-content: flex-end; }
+#app .sc-art.ev .ev-p { position: absolute; top: 0; width: 46%; height: 78%; object-fit: contain; object-position: bottom; z-index: 0; }
+#app .sc-art.ev .ev-p.l { left: 2%; }
+#app .sc-art.ev .ev-p.r { right: 2%; }
+#app .sc-art.ev.faces > div { position: relative; z-index: 1; }
+#app .sc-art.ev.faces .ev-top { position: absolute; top: 10px; left: 0; right: 0; }
+#app .sc-art.ev.faces .ev-vs { flex-direction: row; gap: 10px; }
+#app .sc-art.ev.faces .ev-vs b, #app .sc-big .sc-art.ev.faces .ev-vs b { font-size: 30px; }
 #app .sc-bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background-size: cover; background-position: center 20%; pointer-events: none; }
 #app .sc-bg::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 #app .sc-bg.on::after { background: linear-gradient(90deg,rgba(5,9,40,.9) 20%,rgba(5,9,40,.35) 60%,rgba(5,9,40,.1)),linear-gradient(180deg,rgba(5,9,40,.55),rgba(5,9,40,.1) 30%,rgba(5,9,40,.7) 70%,rgba(5,9,40,.94)); }
